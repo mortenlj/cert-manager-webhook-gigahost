@@ -1,0 +1,77 @@
+# Test your FastAPI endpoints
+
+GET {{base_url}}
+Accept: application/json
+
+###
+
+POST {{base_url}}/apis/acme-gigahost.ibidem.no/v1alpha1/gigahost
+Content-Type: application/json
+
+{
+  "apiVersion": "acme-gigahost.ibidem.no/v1alpha1",
+  "kind": "ChallengePayload",
+  "request": {
+    "uid": "test-uid",
+    "action": "Present",
+    "type": "dns-01",
+    "dnsName": "example.com",
+    "key": "test-key",
+    "resourceNamespace": "default"
+  }
+}
+
+###
+
+POST {{base_url}}/apis/acme-gigahost.ibidem.no/v1alpha1/gigahost
+Content-Type: application/json
+
+{
+  "apiVersion": "acme-gigahost.ibidem.no/v1alpha1",
+  "kind": "ChallengePayload",
+  "request": {
+    "uid": "test-uid-2",
+    "action": "CleanUp",
+    "type": "dns-01",
+    "dnsName": "example.com",
+    "key": "test-key",
+    "resourceNamespace": "default"
+  }
+}
+
+###
+
+GET {{base_url}}/apis
+Accept: application/json
+
+###
+
+GET {{base_url}}/apis/acme-gigahost.ibidem.no
+Accept: application/json
+
+###
+
+GET {{base_url}}/apis/acme-gigahost.ibidem.no/v1alpha1
+Accept: application/json
+
+###
+
+GET {{base_url}}/healthz
+Accept: text/plain
+
+###
+
+GET {{base_url}}/readyz
+Accept: text/plain
+
+###
+
+GET {{base_url}}/livez
+Accept: text/plain
+
+###
+
+GET {{base_url}}/version
+Accept: application/json
+
+###

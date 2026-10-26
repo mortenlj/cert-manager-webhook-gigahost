@@ -1,0 +1,56 @@
+[task_config]
+includes = [".config/mise-lib/virtual_tasks.toml", ".config/mise-lib/tasks"]
+
+[settings]
+env_shell_expand = true
+
+[tools]
+python = """
+{%- set command = 'grep requires-python ' ~ config_root ~ "/pyproject.toml | grep --only-matching --extended-regexp '3.[0-9]+'" -%}
+
+{{- exec(cache_key="python", cache_duration="5m", command=command) -}}
+"""
+uv = "latest"
+
+[tasks.local]
+run = "uv run python -m ibidem.gigahost_webhook"
+
+[tasks.test]
+depends = ["python:test"]
+
+[tasks.fmt]
+depends = ["python:fmt"]
+description = "Format source"
+
+[tasks.fmt-check]
+depends = ["python:fmt-check"]
+description = "Check formatting"
+
+[tasks.lint]
+depends = ["python:lint"]
+description = "Lint the project"
+
+[tasks.lint-fix]
+depends = ["python:lint-fix"]
+description = "Run lint fixers"
+
+[tasks.ci]
+depends = ["test", "fmt-check", "lint"]
+description = "Run CI tasks"
+
+[tasks.build]
+depends = ["python:build"]
+description = "Build the project in debug mode"
+sources = ["ibidem/**/*.py", "uv.lock", "pyproject.toml"]
+outputs = ["dist/gigahost-webhook-*.tar.gz", "dist/gigahost-webhook-*.whl"]
+
+[tasks.release-build]
+depends = ["python:release-build"]
+description = "Build the project"
+sources = ["ibidem/**/*.py", "uv.lock", "pyproject.toml"]
+outputs = ["dist/gigahost-webhook-*.tar.gz", "dist/gigahost-webhook-*.whl"]
+
+[tasks.docker-build]
+description = "Build the docker image"
+sources = ["ibidem/**/*.py", "uv.lock", "pyproject.toml", "Dockerfile"]
+run = "docker buildx build --tag ttl.sh/mortenlj-cert-manager-webhook-gigahost:1h --build-arg PY_VERSION=$(mise ls --local --json | jq -r '.python[].requested_version') ."

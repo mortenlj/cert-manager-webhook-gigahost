@@ -1,0 +1,46 @@
+### My template template
+# IntelliJ files
+.idea
+.idea_modules
+*.iml
+*.iws
+out
+gen
+
+# OS crap
+*~
+._*
+.Apple*
+.DS_Store
+.fuse_hidden
+Network Trash Folder
+.nfs*
+.TemporaryItems
+Temporary Items
+.Trash-*
+.Trashes
+.VolumeIcon.icns
+
+# Python
+*.egg-info
+.eggs
+.pytest_cache
+*.pyc
+distribute*
+build
+dist
+pytest_runner*.egg
+__pycache__
+
+# Svelte
+node_modules
+.svelte-kit
+package
+.env
+.env.*
+!.env.example
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+
+deploy.yaml

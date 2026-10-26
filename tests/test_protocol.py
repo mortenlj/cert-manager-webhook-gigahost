@@ -1,0 +1,174 @@
+from fastapi.testclient import TestClient
+
+from ibidem.gigahost_webhook import solver
+from ibidem.gigahost_webhook.config import settings
+
+
+def test_present(client: TestClient):
+    payload = {
+        "apiVersion": f"{settings.group_name}/v1alpha1",
+        "kind": "ChallengePayload",
+        "request": {
+            "uid": "123",
+            "action": "Present",
+            "type": "dns-01",
+            "dnsName": "example.com",
+            "key": "key",
+            "resourceNamespace": "default",
+        },
+    }
+    resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
+    assert resp.status_code == 201
+    data = resp.json()
+    assert data["response"]["uid"] == "123"
+    assert data["response"]["success"] is True
+
+
+def test_cleanup(client: TestClient):
+    payload = {
+        "apiVersion": f"{settings.group_name}/v1alpha1",
+        "kind": "ChallengePayload",
+        "request": {
+            "uid": "456",
+            "action": "CleanUp",
+            "type": "dns-01",
+            "dnsName": "example.com",
+            "key": "key",
+            "resourceNamespace": "default",
+        },
+    }
+    resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
+    assert resp.status_code == 201
+    data = resp.json()
+    assert data["response"]["uid"] == "456"
+    assert data["response"]["success"] is True
+
+
+def test_request_none(client: TestClient):
+    payload = {"apiVersion": f"{settings.group_name}/v1alpha1", "kind": "ChallengePayload", "request": None}
+    resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
+    assert resp.status_code == 400
+    data = resp.json()
+    assert data["kind"] == "Status"
+    assert data["apiVersion"] == "v1"
+    assert data["status"] == "Failure"
+    assert data["message"] == "payload request field cannot be empty"
+
+
+def test_unknown_action(client: TestClient):
+    payload = {
+        "apiVersion": f"{settings.group_name}/v1alpha1",
+        "kind": "ChallengePayload",
+        "request": {"uid": "1", "action": "Foo", "dnsName": "example.com"},
+    }
+    resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
+    assert resp.status_code == 400
+
+
+def test_solver_exception(client: TestClient, monkeypatch):
+    def raise_exc(req):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(solver, "present", raise_exc)
+    payload = {
+        "apiVersion": f"{settings.group_name}/v1alpha1",
+        "kind": "ChallengePayload",
+        "request": {"uid": "789", "action": "Present", "dnsName": "example.com"},
+    }
+    resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
+    assert resp.status_code == 201
+    data = resp.json()
+    assert data["response"]["uid"] == "789"
+    assert data["response"]["success"] is False
+    assert data["response"]["status"]["message"] == "boom"
+    assert data["response"]["status"]["status"] == "Failed"
+
+
+def test_get_on_challenge_path(client: TestClient):
+    resp = client.get(f"/apis/{settings.group_name}/v1alpha1/gigahost")
+    assert resp.status_code == 405
+
+
+def test_wrong_solver_404(client: TestClient):
+    payload = {
+        "apiVersion": f"{settings.group_name}/v1alpha1",
+        "kind": "ChallengePayload",
+        "request": {"uid": "1", "action": "Present"},
+    }
+    resp = client.post(f"/apis/{settings.group_name}/v1alpha1/othersolver", json=payload)
+    assert resp.status_code == 404
+
+
+def test_discovery_apis(client: TestClient):
+    resp = client.get("/apis")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["kind"] == "APIGroupList"
+    groups = [g for g in data["groups"] if g["name"] == settings.group_name]
+    assert groups
+
+
+def test_discovery_api_group(client: TestClient):
+    resp = client.get(f"/apis/{settings.group_name}")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["kind"] == "APIGroup"
+    assert data["name"] == settings.group_name
+
+
+def test_discovery_api_resource_list(client: TestClient):
+    resp = client.get(f"/apis/{settings.group_name}/v1alpha1")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["kind"] == "APIResourceList"
+    assert data["groupVersion"] == f"{settings.group_name}/v1alpha1"
+    assert any(r["name"] == "gigahost" for r in data["resources"])
+
+
+def test_challenge_wrong_typed_request_field(client: TestClient):
+    payload = {"apiVersion": f"{settings.group_name}/v1alpha1", "kind": "ChallengePayload", "request": "oops"}
+    resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
+    assert resp.status_code == 422
+
+
+def test_challenge_invalid_json(client: TestClient):
+    resp = client.post(
+        f"/apis/{settings.group_name}/v1alpha1/gigahost",
+        content="not json",
+        headers={"content-type": "application/json"},
+    )
+    assert resp.status_code == 422
+
+
+def test_discovery_unknown_group_404(client: TestClient):
+    resp = client.get("/apis/not-a-real-group")
+    assert resp.status_code == 404
+
+
+def test_probes(client: TestClient):
+    for path in ["/healthz", "/readyz", "/livez"]:
+        resp = client.get(path)
+        assert resp.status_code == 200
+
+
+def test_settings_requires_group_name():
+    import os
+
+    from pydantic import ValidationError
+
+    from ibidem.gigahost_webhook import config
+
+    old = os.environ.pop("GROUP_NAME", None)
+    try:
+        config.Settings()
+    except ValidationError as e:
+        msg = str(e)
+        assert "group_name" in msg or "GROUP_NAME" in msg
+    else:
+        assert False, "Expected ValidationError"
+    finally:
+        if old is not None:
+            os.environ["GROUP_NAME"] = old
+        else:
+            os.environ["GROUP_NAME"] = "acme-gigahost.ibidem.no"
+        config.settings = config.Settings()
