@@ -22,6 +22,7 @@ jobs:
       main-image: ghcr.io/${{ github.repository }}
       clean-version: ${{ fromJSON(needs.setup.outputs.clean-version) }}
       tool-versions: ${{ needs.setup.outputs.tool-versions }}
+      manifests-task: ${{ needs.setup.outputs.manifests-task }}
     secrets:
       GHCR_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
 
