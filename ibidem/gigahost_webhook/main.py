@@ -22,7 +22,7 @@ app.include_router(api.router)
 
 def main():
     log_level = logging.DEBUG if settings.debug else logging.INFO
-    log_format = "plain"
+    log_format = "plain" if settings.debug else "json"
     exit_code = 0
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, signal_handler)

@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: gigahost-webhook
+  labels:
+    app: cert-manager-webhook-gigahost
+rules:
+  - apiGroups:
+      - {{ .Values.groupName }}
+    resources:
+      - challengepayloads
+    verbs:
+      - create

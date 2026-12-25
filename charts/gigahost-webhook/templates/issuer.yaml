@@ -1,0 +1,9 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: gigahost-webhook-selfsigned
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: cert-manager-webhook-gigahost
+spec:
+  selfSigned: {}

@@ -12,7 +12,8 @@ def test_present(client: TestClient):
             "uid": "123",
             "action": "Present",
             "type": "dns-01",
-            "dnsName": "example.com",
+            "dnsName": "_acme-challenge.example.com",
+            "resolvedFQDN": "_acme-challenge.example.com",
             "key": "key",
             "resourceNamespace": "default",
         },
@@ -32,7 +33,8 @@ def test_cleanup(client: TestClient):
             "uid": "456",
             "action": "CleanUp",
             "type": "dns-01",
-            "dnsName": "example.com",
+            "dnsName": "_acme-challenge.example.com",
+            "resolvedFQDN": "_acme-challenge.example.com",
             "key": "key",
             "resourceNamespace": "default",
         },
@@ -65,6 +67,19 @@ def test_unknown_action(client: TestClient):
     assert resp.status_code == 400
 
 
+def test_unsupported_challenge_type(client: TestClient):
+    payload = {
+        "apiVersion": f"{settings.group_name}/v1alpha1",
+        "kind": "ChallengePayload",
+        "request": {"uid": "1", "action": "Present", "type": "http-01", "dnsName": "example.com"},
+    }
+    resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
+    assert resp.status_code == 400
+    data = resp.json()
+    assert data["status"] == "Failure"
+    assert data["message"] == "unknown challenge type"
+
+
 def test_solver_exception(client: TestClient, monkeypatch):
     def raise_exc(req):
         raise RuntimeError("boom")
@@ -73,7 +88,7 @@ def test_solver_exception(client: TestClient, monkeypatch):
     payload = {
         "apiVersion": f"{settings.group_name}/v1alpha1",
         "kind": "ChallengePayload",
-        "request": {"uid": "789", "action": "Present", "dnsName": "example.com"},
+        "request": {"uid": "789", "action": "Present", "type": "dns-01", "dnsName": "example.com"},
     }
     resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
     assert resp.status_code == 201

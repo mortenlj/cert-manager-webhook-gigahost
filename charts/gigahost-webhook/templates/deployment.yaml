@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gigahost-webhook
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: cert-manager-webhook-gigahost
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gigahost-webhook
+  template:
+    metadata:
+      labels:
+        app: gigahost-webhook
+    spec:
+      containers:
+        - name: gigahost-webhook
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: https
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - name: GROUP_NAME
+              value: {{ .Values.groupName | quote }}
+            - name: MODE
+              value: Release
+            - name: BIND_ADDRESS
+              value: 0.0.0.0
+            - name: PORT
+              value: "3000"
+            - name: GIGAHOST_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.apiKeySecret.name }}
+                  key: {{ .Values.apiKeySecret.key }}
+            - name: TLS_CERT_FILE
+              value: /tls/tls.crt
+            - name: TLS_PRIVATE_KEY_FILE
+              value: /tls/tls.key
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+              scheme: HTTPS
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3000
+              scheme: HTTPS
+          volumeMounts:
+            - name: serving-cert
+              mountPath: /tls
+              readOnly: true
+      volumes:
+        - name: serving-cert
+          secret:
+            secretName: {{ .Values.certificate.secretName }}

@@ -11,6 +11,7 @@ python = """
 {{- exec(cache_key="python", cache_duration="5m", command=command) -}}
 """
 uv = "latest"
+helm = "4.3.3"
 
 [tasks.local]
 run = "uv run python -m ibidem.gigahost_webhook"
@@ -34,8 +35,31 @@ description = "Lint the project"
 depends = ["python:lint-fix"]
 description = "Run lint fixers"
 
+[tasks.helm-lint]
+description = "Lint the Helm chart"
+run = "helm lint charts/gigahost-webhook"
+
+[tasks.manifests]
+description = "Render the Helm chart into a single deploy.yaml for kubectl apply"
+usage = 'arg "[image]" help="Override the image created. default=ttl.sh/mortenlj-$(basename \"${MISE_PROJECT_ROOT}\")"'
+run = """
+set -o errexit
+set -o pipefail
+
+IMAGE="${usage_image:-ttl.sh/mortenlj-$(basename "${MISE_PROJECT_ROOT}")}"
+VERSION="${MORTENLJ_MISE_LIB_CLEAN_VERSION:-1h}"
+
+mkdir --parents "${MISE_CONFIG_ROOT}/mise-output"
+helm template gigahost-webhook "${MISE_CONFIG_ROOT}/charts/gigahost-webhook" -n cert-manager \
+  --set image.repository="${IMAGE}" \
+  --set image.tag="${VERSION}" \
+  > "${MISE_CONFIG_ROOT}/mise-output/deploy.yaml"
+
+echo "Manifests assembled at ${MISE_CONFIG_ROOT}/mise-output/deploy.yaml"
+"""
+
 [tasks.ci]
-depends = ["test", "fmt-check", "lint"]
+depends = ["test", "fmt-check", "lint", "helm-lint", "manifests"]
 description = "Run CI tasks"
 
 [tasks.build]

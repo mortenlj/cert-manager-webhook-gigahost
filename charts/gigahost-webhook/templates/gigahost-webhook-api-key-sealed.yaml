@@ -1,0 +1,16 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: gigahost-webhook-api-key
+  namespace: cert-manager
+  labels:
+    app: cert-manager-webhook-gigahost
+spec:
+  encryptedData:
+    apiKey: AgAHKKVJxFZrNDnhjLqBh5bmAXXSPyfguJWmEvH6lPja9q3/VomzJOM6Wr4zCMWC7KNSaww8TVxZqHWHSHirI5aHXkVuu6qUxzYcvg64hoIerfoCXMlrrr8vHgDIz4qTqE2VXo+s5osznQl5hKXFV0TOZcqGvqE/ZTP91lOCYEfKkkV3l27CsaddXRcWXF6JOVwt+j5s+yyy6UTrxZn1YO3KHwVRsBIBcTgzuK4ATiXOEp7vkt5AJKjtaoSrqKQaO5TuMWc2Bpw/MJMquMfGdfdUK9Yf+vjBWAveqtp+PYwGDK4CmWSmbcpe3tg+5KN50Pikgg5Mh1hzluwO0G2Au/ifLC1wZo1XPu1Wtx9ATD2boffl8cdW9lBuZXjZUoggsoTw1aLByij22j0X4p7/Y/KcCPGKflhjG8TrqLVHEepCoqjLKB67HexeY8R93gzEOsc8QAeonOpmp50KCwX7twTfDpkt/IKELnhQ6tfmcPgvZp/2PDhPCeJ8sNTqV4jckJvHfxmEnay0VcdApIIMdXjpFxju6evvMjLU2wDd+LspVShdl0Bxk0Vb9zUrqRp0Hu7FmT5Ffukp375F2yUcUoEyPjM6DDl+4cBCK7n5eo/eRU7phO/pw7QrNxlwXhT3HNfKD9mYA7jU8syaVyz0sKfPzI8PZ+QL9rTUiMhUNC5fVbqWh3e5/ESVGYkAQPXsOWUnnx8ExvviZtOMyjMNuGRY20PNhW/ccysArSjZZx4RCDv8cUgk/57qhhBW2dbFGDfnxwLHaZV/6xuL/ci9BNJbh8SbjaJ2utUuDA==
+  template:
+    metadata:
+      name: gigahost-webhook-api-key
+      namespace: cert-manager
+    type: Opaque

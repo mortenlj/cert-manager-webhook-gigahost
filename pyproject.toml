@@ -10,6 +10,7 @@ dependencies = [
     "pydantic<3.0.0,>=2.13.2",
     "pydantic-settings<3.0.0,>=2.13.1",
     "fiaas-logging<1.0.0,>=0.1.1",
+    "httpx>=0.28",
 ]
 name = "gigahost-webhook"
 description = "cert-manager ACME DNS01 webhook for Gigahost"
@@ -20,7 +21,6 @@ dynamic = [
 [dependency-groups]
 dev = [
     "pytest>=9",
-    "httpx>=0.28",
 ]
 
 [build-system]

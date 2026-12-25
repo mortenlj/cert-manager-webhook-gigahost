@@ -32,10 +32,23 @@ async def challenge(payload: ChallengePayload):
 
     req = payload.request
     try:
+        if req.action in ("Present", "CleanUp") and req.type != "dns-01":
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "kind": "Status",
+                    "apiVersion": "v1",
+                    "metadata": {},
+                    "status": "Failure",
+                    "message": "unknown challenge type",
+                    "reason": "BadRequest",
+                    "code": 400,
+                },
+            )
         if req.action == "Present":
-            solver.present(req)
+            await solver.present(req)
         elif req.action == "CleanUp":
-            solver.cleanup(req)
+            await solver.cleanup(req)
         else:
             return JSONResponse(
                 status_code=400,

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gigahost-webhook
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: cert-manager-webhook-gigahost
+spec:
+  selector:
+    app: cert-manager-webhook-gigahost
+  ports:
+    - name: https
+      port: 443
+      targetPort: 3000
+      protocol: TCP

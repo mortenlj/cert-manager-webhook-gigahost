@@ -1,0 +1,19 @@
+groupName: acme-gigahost.ibidem.no
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/mortenlj/cert-manager-webhook-gigahost
+  tag: latest
+  pullPolicy: IfNotPresent
+
+apiKeySecret:
+  name: gigahost-webhook-api-key
+  key: apiKey
+
+certificate:
+  secretName: gigahost-webhook-tls
+
+certManager:
+  serviceAccountName: cert-manager
+  namespace: cert-manager
