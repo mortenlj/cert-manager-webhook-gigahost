@@ -1,10 +1,13 @@
+import logging
+
 from fastapi.testclient import TestClient
 
 from ibidem.gigahost_webhook import solver
 from ibidem.gigahost_webhook.config import settings
 
 
-def test_present(client: TestClient):
+def test_present(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     payload = {
         "apiVersion": f"{settings.group_name}/v1alpha1",
         "kind": "ChallengePayload",
@@ -24,8 +27,22 @@ def test_present(client: TestClient):
     assert data["response"]["uid"] == "123"
     assert data["response"]["success"] is True
 
+    assert any(
+        r.levelno == logging.INFO
+        and r.getMessage() == "Handling challenge"
+        and r.uid == "123"
+        and r.action == "Present"
+        and r.dnsName == "_acme-challenge.example.com"
+        for r in caplog.records
+    )
+    assert any(
+        r.levelno == logging.INFO and r.getMessage() == "Challenge handled" and r.uid == "123" and r.action == "Present"
+        for r in caplog.records
+    )
 
-def test_cleanup(client: TestClient):
+
+def test_cleanup(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     payload = {
         "apiVersion": f"{settings.group_name}/v1alpha1",
         "kind": "ChallengePayload",
@@ -45,8 +62,22 @@ def test_cleanup(client: TestClient):
     assert data["response"]["uid"] == "456"
     assert data["response"]["success"] is True
 
+    assert any(
+        r.levelno == logging.INFO
+        and r.getMessage() == "Handling challenge"
+        and r.uid == "456"
+        and r.action == "CleanUp"
+        and r.dnsName == "_acme-challenge.example.com"
+        for r in caplog.records
+    )
+    assert any(
+        r.levelno == logging.INFO and r.getMessage() == "Challenge handled" and r.uid == "456" and r.action == "CleanUp"
+        for r in caplog.records
+    )
 
-def test_request_none(client: TestClient):
+
+def test_request_none(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     payload = {"apiVersion": f"{settings.group_name}/v1alpha1", "kind": "ChallengePayload", "request": None}
     resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
     assert resp.status_code == 400
@@ -55,9 +86,14 @@ def test_request_none(client: TestClient):
     assert data["apiVersion"] == "v1"
     assert data["status"] == "Failure"
     assert data["message"] == "payload request field cannot be empty"
+    assert any(
+        r.levelno == logging.WARNING and "payload request field cannot be empty" in r.getMessage()
+        for r in caplog.records
+    )
 
 
-def test_unknown_action(client: TestClient):
+def test_unknown_action(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     payload = {
         "apiVersion": f"{settings.group_name}/v1alpha1",
         "kind": "ChallengePayload",
@@ -65,9 +101,14 @@ def test_unknown_action(client: TestClient):
     }
     resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
     assert resp.status_code == 400
+    assert any(
+        r.levelno == logging.WARNING and "unknown action" in r.getMessage() and r.uid == "1" and r.action == "Foo"
+        for r in caplog.records
+    )
 
 
-def test_unsupported_challenge_type(client: TestClient):
+def test_unsupported_challenge_type(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     payload = {
         "apiVersion": f"{settings.group_name}/v1alpha1",
         "kind": "ChallengePayload",
@@ -78,9 +119,15 @@ def test_unsupported_challenge_type(client: TestClient):
     data = resp.json()
     assert data["status"] == "Failure"
     assert data["message"] == "unknown challenge type"
+    assert any(
+        r.levelno == logging.WARNING and "unknown challenge type" in r.getMessage() and r.uid == "1"
+        for r in caplog.records
+    )
 
 
-def test_solver_exception(client: TestClient, monkeypatch):
+def test_solver_exception(client: TestClient, monkeypatch, caplog):
+    caplog.set_level(logging.INFO)
+
     def raise_exc(req):
         raise RuntimeError("boom")
 
@@ -97,6 +144,10 @@ def test_solver_exception(client: TestClient, monkeypatch):
     assert data["response"]["success"] is False
     assert data["response"]["status"]["message"] == "boom"
     assert data["response"]["status"]["status"] == "Failed"
+    assert any(
+        r.levelno == logging.ERROR and r.getMessage() == "solver failed" and r.uid == "789" and r.action == "Present"
+        for r in caplog.records
+    )
 
 
 def test_get_on_challenge_path(client: TestClient):
@@ -160,10 +211,24 @@ def test_discovery_unknown_group_404(client: TestClient):
     assert resp.status_code == 404
 
 
-def test_probes(client: TestClient):
+def test_discovery_logs(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
+    for path in ["/apis", f"/apis/{settings.group_name}", f"/apis/{settings.group_name}/v1alpha1", "/version"]:
+        assert client.get(path).status_code == 200
+
+    messages = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
+    assert "Serving API group list" in messages
+    assert "Serving API group" in messages
+    assert "Serving API resource list" in messages
+    assert "Serving version" in messages
+
+
+def test_probes(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     for path in ["/healthz", "/readyz", "/livez"]:
         resp = client.get(path)
         assert resp.status_code == 200
+    assert [r for r in caplog.records if r.name.startswith("ibidem.gigahost_webhook")] == []
 
 
 def test_settings_requires_group_name():

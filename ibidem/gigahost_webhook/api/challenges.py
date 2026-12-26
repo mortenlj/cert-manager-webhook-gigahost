@@ -18,6 +18,7 @@ group = settings.group_name
 @router.post(f"/apis/{group}/v1alpha1/gigahost")
 async def challenge(payload: ChallengePayload):
     if payload.request is None:
+        log.warning("payload request field cannot be empty")
         return JSONResponse(
             status_code=400,
             content=Status(
@@ -30,8 +31,10 @@ async def challenge(payload: ChallengePayload):
         )
 
     req = payload.request
+    log.info("Handling challenge", extra={"uid": req.uid, "action": req.action, "dnsName": req.dns_name})
     try:
         if req.action in ("Present", "CleanUp") and req.type != "dns-01":
+            log.warning("unknown challenge type", extra={"uid": req.uid, "action": req.action})
             return JSONResponse(
                 status_code=400,
                 content=Status(
@@ -47,6 +50,7 @@ async def challenge(payload: ChallengePayload):
         elif req.action == "CleanUp":
             await solver.cleanup(req)
         else:
+            log.warning("unknown action", extra={"uid": req.uid, "action": req.action})
             return JSONResponse(
                 status_code=400,
                 content=Status(
@@ -58,7 +62,7 @@ async def challenge(payload: ChallengePayload):
                 ).to_dict(),
             )
     except Exception as e:
-        log.exception("solver failed")
+        log.exception("solver failed", extra={"uid": req.uid, "action": req.action})
         response_model = ChallengePayload(
             api_version=f"{group}/v1alpha1",
             kind="ChallengePayload",
@@ -77,6 +81,7 @@ async def challenge(payload: ChallengePayload):
             content=response_model.model_dump(by_alias=True, exclude_none=True),
         )
 
+    log.info("Challenge handled", extra={"uid": req.uid, "action": req.action})
     response_model = ChallengePayload(
         api_version=f"{group}/v1alpha1",
         kind="ChallengePayload",
