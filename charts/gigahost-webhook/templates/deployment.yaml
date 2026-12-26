@@ -11,11 +11,11 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: gigahost-webhook
+      app: cert-manager-webhook-gigahost
   template:
     metadata:
       labels:
-        app: gigahost-webhook
+        app: cert-manager-webhook-gigahost
     spec:
       containers:
         - name: gigahost-webhook
