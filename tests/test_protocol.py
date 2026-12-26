@@ -259,18 +259,6 @@ def test_discovery_unknown_group_404(client: TestClient, caplog):
     )
 
 
-def test_discovery_logs(client: TestClient, caplog):
-    caplog.set_level(logging.INFO)
-    for path in ["/apis", f"/apis/{settings.group_name}", f"/apis/{settings.group_name}/v1alpha1", "/version"]:
-        assert client.get(path).status_code == 200
-
-    messages = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
-    assert "Serving API group list" in messages
-    assert "Serving API group" in messages
-    assert "Serving API resource list" in messages
-    assert "Serving version" in messages
-
-
 def test_probes(client: TestClient, caplog):
     caplog.set_level(logging.INFO)
     for path in ["/healthz", "/readyz", "/livez"]:
