@@ -17,6 +17,12 @@ log = logging.getLogger(__name__)
 
 group = settings.group_name
 
+SWAGGER_V2_DOCUMENT = {
+    "swagger": "2.0",
+    "info": {"title": "Gigahost Webhook", "version": "v1alpha1"},
+    "paths": {},
+}
+
 
 @router.get("/apis")
 def apis():
@@ -53,3 +59,8 @@ def api_resource_list():
 def version():
     log.info("Serving version")
     return {"major": "1", "minor": "1"}
+
+
+@router.get("/openapi/v2")
+def openapi_v2():
+    return SWAGGER_V2_DOCUMENT

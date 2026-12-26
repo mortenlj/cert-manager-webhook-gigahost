@@ -259,6 +259,16 @@ def test_discovery_unknown_group_404(client: TestClient, caplog):
     )
 
 
+def test_openapi_v2_document(client: TestClient):
+    resp = client.get("/openapi/v2")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"].startswith("application/json")
+    data = resp.json()
+    assert data["swagger"] == "2.0"
+    assert data["info"]["title"] == "Gigahost Webhook"
+    assert data["paths"] == {}
+
+
 def test_probes(client: TestClient, caplog):
     caplog.set_level(logging.INFO)
     for path in ["/healthz", "/readyz", "/livez"]:

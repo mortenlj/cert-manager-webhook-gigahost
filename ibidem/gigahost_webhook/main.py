@@ -21,7 +21,7 @@ class ExitOnSignal(Exception):
     pass
 
 
-app = FastAPI(title=TITLE, redoc_url=None)
+app = FastAPI(title=TITLE, openapi_url=None, docs_url=None, redoc_url=None)
 app.include_router(api.router)
 
 
