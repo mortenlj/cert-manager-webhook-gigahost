@@ -20,7 +20,6 @@ group = settings.group_name
 
 @router.get("/apis")
 def apis():
-    log.info("Serving API group list")
     gv = GroupVersionForDiscovery(groupVersion=f"{group}/v1alpha1", version="v1alpha1")
     group_entry = APIGroup(name=group, versions=[gv], preferredVersion=gv)
     group_entry.apiVersion = None
@@ -30,14 +29,12 @@ def apis():
 
 @router.get(f"/apis/{group}")
 def api_group():
-    log.info("Serving API group")
     gv = GroupVersionForDiscovery(groupVersion=f"{group}/v1alpha1", version="v1alpha1")
     return APIGroup(name=group, versions=[gv], preferredVersion=gv).to_dict()
 
 
 @router.get(f"/apis/{group}/v1alpha1")
 def api_resource_list():
-    log.info("Serving API resource list")
     return APIResourceList(
         groupVersion=f"{group}/v1alpha1",
         resources=[
