@@ -150,12 +150,23 @@ def test_solver_exception(client: TestClient, monkeypatch, caplog):
     )
 
 
-def test_get_on_challenge_path(client: TestClient):
+def test_get_on_challenge_path(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     resp = client.get(f"/apis/{settings.group_name}/v1alpha1/gigahost")
     assert resp.status_code == 405
+    assert any(
+        r.levelno == logging.WARNING
+        and r.getMessage() == "Request rejected"
+        and r.method == "GET"
+        and r.path == f"/apis/{settings.group_name}/v1alpha1/gigahost"
+        and r.status == 405
+        and r.detail == "Method Not Allowed"
+        for r in caplog.records
+    )
 
 
-def test_wrong_solver_404(client: TestClient):
+def test_wrong_solver_404(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     payload = {
         "apiVersion": f"{settings.group_name}/v1alpha1",
         "kind": "ChallengePayload",
@@ -163,6 +174,15 @@ def test_wrong_solver_404(client: TestClient):
     }
     resp = client.post(f"/apis/{settings.group_name}/v1alpha1/othersolver", json=payload)
     assert resp.status_code == 404
+    assert any(
+        r.levelno == logging.WARNING
+        and r.getMessage() == "Request rejected"
+        and r.method == "POST"
+        and r.path == f"/apis/{settings.group_name}/v1alpha1/othersolver"
+        and r.status == 404
+        and r.detail == "Not Found"
+        for r in caplog.records
+    )
 
 
 def test_discovery_apis(client: TestClient):
@@ -191,24 +211,52 @@ def test_discovery_api_resource_list(client: TestClient):
     assert any(r["name"] == "gigahost" for r in data["resources"])
 
 
-def test_challenge_wrong_typed_request_field(client: TestClient):
+def test_challenge_wrong_typed_request_field(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     payload = {"apiVersion": f"{settings.group_name}/v1alpha1", "kind": "ChallengePayload", "request": "oops"}
     resp = client.post(f"/apis/{settings.group_name}/v1alpha1/gigahost", json=payload)
     assert resp.status_code == 422
+    assert any(
+        r.levelno == logging.WARNING
+        and r.getMessage() == "Request failed validation"
+        and r.method == "POST"
+        and r.path == f"/apis/{settings.group_name}/v1alpha1/gigahost"
+        and any(e["loc"] == ("body", "request") and "msg" in e for e in r.errors)
+        for r in caplog.records
+    )
 
 
-def test_challenge_invalid_json(client: TestClient):
+def test_challenge_invalid_json(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     resp = client.post(
         f"/apis/{settings.group_name}/v1alpha1/gigahost",
         content="not json",
         headers={"content-type": "application/json"},
     )
     assert resp.status_code == 422
+    assert any(
+        r.levelno == logging.WARNING
+        and r.getMessage() == "Request failed validation"
+        and r.method == "POST"
+        and r.path == f"/apis/{settings.group_name}/v1alpha1/gigahost"
+        and any("body" in e["loc"] and "msg" in e for e in r.errors)
+        for r in caplog.records
+    )
 
 
-def test_discovery_unknown_group_404(client: TestClient):
+def test_discovery_unknown_group_404(client: TestClient, caplog):
+    caplog.set_level(logging.INFO)
     resp = client.get("/apis/not-a-real-group")
     assert resp.status_code == 404
+    assert any(
+        r.levelno == logging.WARNING
+        and r.getMessage() == "Request rejected"
+        and r.method == "GET"
+        and r.path == "/apis/not-a-real-group"
+        and r.status == 404
+        and r.detail == "Not Found"
+        for r in caplog.records
+    )
 
 
 def test_discovery_logs(client: TestClient, caplog):
