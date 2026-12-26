@@ -2,6 +2,7 @@ import logging
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
+from lightkube.models.meta_v1 import ListMeta, Status
 
 from ibidem.gigahost_webhook import solver
 from ibidem.gigahost_webhook.api.schemas import ChallengePayload, ChallengeResponse
@@ -19,15 +20,13 @@ async def challenge(payload: ChallengePayload):
     if payload.request is None:
         return JSONResponse(
             status_code=400,
-            content={
-                "kind": "Status",
-                "apiVersion": "v1",
-                "metadata": {},
-                "status": "Failure",
-                "message": "payload request field cannot be empty",
-                "reason": "BadRequest",
-                "code": 400,
-            },
+            content=Status(
+                status="Failure",
+                message="payload request field cannot be empty",
+                reason="BadRequest",
+                code=400,
+                metadata=ListMeta(),
+            ).to_dict(),
         )
 
     req = payload.request
@@ -35,15 +34,13 @@ async def challenge(payload: ChallengePayload):
         if req.action in ("Present", "CleanUp") and req.type != "dns-01":
             return JSONResponse(
                 status_code=400,
-                content={
-                    "kind": "Status",
-                    "apiVersion": "v1",
-                    "metadata": {},
-                    "status": "Failure",
-                    "message": "unknown challenge type",
-                    "reason": "BadRequest",
-                    "code": 400,
-                },
+                content=Status(
+                    status="Failure",
+                    message="unknown challenge type",
+                    reason="BadRequest",
+                    code=400,
+                    metadata=ListMeta(),
+                ).to_dict(),
             )
         if req.action == "Present":
             await solver.present(req)
@@ -52,15 +49,13 @@ async def challenge(payload: ChallengePayload):
         else:
             return JSONResponse(
                 status_code=400,
-                content={
-                    "kind": "Status",
-                    "apiVersion": "v1",
-                    "metadata": {},
-                    "status": "Failure",
-                    "message": "unknown action",
-                    "reason": "BadRequest",
-                    "code": 400,
-                },
+                content=Status(
+                    status="Failure",
+                    message="unknown action",
+                    reason="BadRequest",
+                    code=400,
+                    metadata=ListMeta(),
+                ).to_dict(),
             )
     except Exception as e:
         log.exception("solver failed")
@@ -70,13 +65,11 @@ async def challenge(payload: ChallengePayload):
             response=ChallengeResponse(
                 uid=req.uid,
                 success=False,
-                status={
-                    "apiVersion": "v1",
-                    "kind": "Status",
-                    "metadata": {},
-                    "status": "Failed",
-                    "message": str(e),
-                },
+                status=Status(
+                    status="Failed",
+                    message=str(e),
+                    metadata=ListMeta(),
+                ).to_dict(),
             ),
         )
         return JSONResponse(

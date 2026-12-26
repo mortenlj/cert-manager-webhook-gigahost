@@ -11,6 +11,7 @@ dependencies = [
     "pydantic-settings<3.0.0,>=2.13.1",
     "fiaas-logging<1.0.0,>=0.1.1",
     "httpx>=0.28",
+    "lightkube>=1.0.3",
 ]
 name = "gigahost-webhook"
 description = "cert-manager ACME DNS01 webhook for Gigahost"
